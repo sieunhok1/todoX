@@ -1,2 +1,25 @@
-.env
-node_modules/
+# Bỏ node_modules của cả backend và frontend
+backend/node_modules/
+frontend/node_modules/
+
+# Bỏ file môi trường
+backend/.env
+frontend/.env
+
+# Bỏ thư mục build/dist của frontend (React/Vite)
+frontend/dist/
+frontend/build/
+
+# Bỏ log file
+*.log
+
+# Bỏ hệ thống cache của VS Code
+.vscode/
+
+# Bỏ hệ thống cache của OS
+.DS_Store
+Thumbs.db
+
+# Bỏ lock file nếu dùng yarn hoặc pnpm
+yarn.lock
+pnpm-lock.yaml
