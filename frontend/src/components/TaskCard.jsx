@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Card } from "./ui/card";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -6,14 +6,69 @@ import {
   Calendar,
   CheckCircle2,
   Circle,
-  Delete,
   SquarePen,
   Trash2,
 } from "lucide-react";
 import { Input } from "./ui/input";
+import api from "@/lib/axios";
+import { toast } from "sonner";
 
-const TaskCard = ({ task, index }) => {
-  let isEditting = false;
+const TaskCard = ({ task, index, handleNewTaskAdded }) => {
+  const [isEditting, setIsEditting] = useState(false);
+  const [updateTaskTitle, setUpdateTaskTitle] = useState(task.title || "");
+
+  const deleteTask = async (taskId) => {
+    try {
+      await api.delete(`/tasks/${taskId}`);
+      handleNewTaskAdded();
+      toast.success(`Nhiệm vụ ${task.title} đã được xóa`);
+    } catch (error) {
+      console.error("Lỗi xảy ra khi xóa task", error);
+      toast.error("Lỗi xảy ra khi xóa nhiệm vụ ");
+    }
+  };
+
+  const updateTask = async () => {
+    try {
+      setIsEditting(false);
+      await api.put(`tasks/${task._id}`, { title: updateTaskTitle });
+      handleNewTaskAdded();
+      toast.success(
+        `Nhiệm vụ ${task.title} đã được cập nhập thành ${updateTaskTitle}`,
+      );
+    } catch (error) {
+      console.error("Lỗi xảy ra khi update task", error);
+      toast.error("Lỗi xảy ra khi cập nhập nhiệm vụ ");
+    }
+  };
+
+  const toggleTaskCompleteButton = async () => {
+    try {
+      if (task.status === "active") {
+        await api.put(`/tasks/${task._id}`, {
+          status: "complete",
+          completedAt: new Date().toISOString(),
+        });
+      } else {
+        await api.put(`/tasks/${task._id}`, {
+          status: "active",
+          completedAt: null,
+        });
+      }
+      handleNewTaskAdded();
+      toast.success(`Trạng thái của nhiệm vụ ${task.title} đã được cập nhập`);
+    } catch (error) {
+      console.error("Lỗi xảy ra khi cập nhập trạng thái task", error);
+      toast.error("Lỗi xảy ra khi cập nhập trạng thái task");
+    }
+  };
+
+  const handleKeyPress = (event) => {
+    if (event.key === "Enter") {
+      updateTask();
+    }
+  };
+
   return (
     <Card
       className={cn(
@@ -34,6 +89,7 @@ const TaskCard = ({ task, index }) => {
               ? "text-success hover:text-success/80"
               : "text-muted-foreground hover:text-primary",
           )}
+          onClick={toggleTaskCompleteButton}
         >
           {task.status === "complete" ? (
             <CheckCircle2 className="size-5" />
@@ -50,6 +106,13 @@ const TaskCard = ({ task, index }) => {
               className="flex-1 h-12 text-base border-border/50 focus:border-primary/50 focus:ring-primary/20"
               placehoder="Cần phải làm gì"
               text="text"
+              value={updateTaskTitle}
+              onChange={(e) => setUpdateTaskTitle(e.target.value)}
+              onKeyPress={handleKeyPress}
+              onBlur={() => {
+                setIsEditting(false);
+                setUpdateTaskTitle(task.title || "");
+              }}
             />
           ) : (
             <p
@@ -72,12 +135,12 @@ const TaskCard = ({ task, index }) => {
             </span>
 
             {/* Ngày hoàn thành (nếu có) */}
-            {task.comletedAt && (
+            {task.completedAt && (
               <>
                 <span className="text-xs text-muted-foreground"> - </span>
                 <Calendar className="size-3 text-muted-foreground" />
                 <span className="text-xs text-muted-foreground">
-                  {new Date(task.comletedAt).toLocaleString()}
+                  {new Date(task.completedAt).toLocaleString()}
                 </span>
               </>
             )}
@@ -92,6 +155,10 @@ const TaskCard = ({ task, index }) => {
             variant="ghost"
             size="icon"
             className="flex-shink-0 transition-colors size-8 text-muted-foreground hover:text-info"
+            onClick={() => {
+              setIsEditting(true);
+              setUpdateTaskTitle(task.title || "");
+            }}
           >
             <SquarePen className="size-4" />
           </Button>
@@ -101,6 +168,7 @@ const TaskCard = ({ task, index }) => {
             variant="ghost"
             size="icon"
             className="flex-shink-0 transition-colors size-8 text-muted-foreground hover:text-destructive"
+            onClick={() => deleteTask(task._id)}
           >
             <Trash2 className="size-4" />
           </Button>
